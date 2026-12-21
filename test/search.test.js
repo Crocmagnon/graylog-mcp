@@ -141,6 +141,8 @@ test("search truncates a single message that exceeds the cap on its own", async 
     const search = JSON.parse(text);
     assert.equal(search.returned, 1);
     assert.match(search.messages[0].message, /truncated \d+ chars/);
+    assert.equal(search.messages[0]._id, `m-huge-0-${"i".repeat(40)}`, "_id stays whole");
+    assert.equal(search.messages[0]._index, "idx_huge", "_index stays whole");
     assert.match(search.output_truncated, /long values were truncated/);
   } finally {
     await hc.close();

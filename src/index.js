@@ -372,6 +372,9 @@ function jsonResult(obj) {
   return textResult(JSON.stringify(obj, null, 2));
 }
 
+// Identifiers get_message needs must survive truncation intact.
+const KEEP_WHOLE = new Set(["_id", "_index", "timestamp"]);
+
 function truncateStrings(value, limit) {
   if (typeof value === "string") {
     return value.length > limit
@@ -381,7 +384,7 @@ function truncateStrings(value, limit) {
   if (Array.isArray(value)) return value.map((v) => truncateStrings(v, limit));
   if (value && typeof value === "object") {
     return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, truncateStrings(v, limit)]),
+      Object.entries(value).map(([k, v]) => [k, KEEP_WHOLE.has(k) ? v : truncateStrings(v, limit)]),
     );
   }
   return value;
