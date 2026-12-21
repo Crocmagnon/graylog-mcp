@@ -10,6 +10,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `GRAYLOG_AUTH_INSTANCE_N=bearer` sends the instance's token as an OAuth bearer token.
 
+### Fixed
+
+- `analyze` refuses `message` and `full_message` up front with a hint instead of failing with "all shards failed", and error responses no longer include Java backtraces.
+
 ## [1.3.0] - 2026-07-16
 
 Cosmetic semver issue sync mcp registry vs npmjs

@@ -233,6 +233,24 @@ function startMockGraylog() {
             403,
           );
         }
+        // A search_type failure carrying the Java backtrace real Graylog attaches.
+        if (queryString === "backtrace:test") {
+          return json({
+            execution: { done: true, cancelled: false, completed_exceptionally: true },
+            results: {
+              q: {
+                errors: [
+                  {
+                    type: "search_type",
+                    description: "all shards failed",
+                    backtrace: "java.lang.IllegalStateException at org.opensearch.Foo.bar",
+                  },
+                ],
+                search_types: {},
+              },
+            },
+          });
+        }
         // A bare `*` (match-all) is fine; a wildcard that OPENS a term is not.
         if (/(^|[:\s(])[*?]\S/.test(queryString)) {
           return json({

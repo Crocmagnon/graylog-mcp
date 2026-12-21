@@ -348,7 +348,11 @@ function jsonResult(obj) {
 function errorResult(instance, action, error) {
   const status = error.response?.status;
   const body = error.response?.data;
-  const detail = typeof body === "string" ? body.slice(0, 800) : JSON.stringify(body);
+  // Views errors carry a ~1.5 KB Java backtrace per entry; the description says all there is to say.
+  const detail =
+    typeof body === "string"
+      ? body.slice(0, 800)
+      : JSON.stringify(body, (key, value) => (key === "backtrace" ? undefined : value));
   console.error(
     `[graylog-mcp] Error ${action} (instance=${instance.label}):`,
     status,
@@ -1218,6 +1222,15 @@ async function analyzeMessages(request) {
 
   if (!field) {
     return textResult('`analyze` requires a `field` to break down by (e.g. "source", "level").');
+  }
+
+  if (field === "message" || field === "full_message") {
+    return textResult(
+      `\`analyze\` cannot aggregate on \`${field}\`: it is an analyzed text field and ` +
+        "OpenSearch refuses a terms aggregation on it. Aggregate on a keyword field such as " +
+        "`msg` or another short summary field (find candidates with `list_fields`). To find " +
+        "lines containing some text, use `search`.",
+    );
   }
 
   let streams, wildcard;

@@ -92,3 +92,23 @@ test("analyze explains an empty breakdown instead of returning a bare empty list
   assert.deepEqual(result.top_values, []);
   assert.match(result.why_no_results, /list_fields/);
 });
+
+test("analyze refuses analyzed text fields without calling Graylog", async () => {
+  for (const field of ["message", "full_message"]) {
+    const result = await h.callRaw("analyze", { field, streams: "s1" });
+    const text = result.content[0].text;
+    assert.ok(text.includes(`cannot aggregate on \`${field}\``), text);
+    assert.ok(text.includes("list_fields") && text.includes("`search`"), text);
+  }
+});
+
+test("analyze errors keep the descriptions and drop the backtrace", async () => {
+  const result = await h.callRaw("analyze", {
+    field: "source",
+    streams: "s1",
+    query: "backtrace:test",
+  });
+  const text = result.content[0].text;
+  assert.ok(text.includes("all shards failed"), text);
+  assert.ok(!text.includes("IllegalStateException"), text);
+});
