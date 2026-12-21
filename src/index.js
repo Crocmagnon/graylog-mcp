@@ -77,19 +77,23 @@ const DEFAULT_INSTANCE = INSTANCES[0] ?? null;
 const ACTIVE_LABELS = INSTANCES.map((i) => i.label);
 const DEFAULT_STREAM_ID = "000000000000000000000001";
 
-// Positive number from an env var; anything else warns on stderr and falls back.
-function positiveNumberFromEnv(name, fallback) {
+// Positive number (up to `max`) from an env var; anything else warns on stderr and falls back.
+function positiveNumberFromEnv(name, fallback, max = Infinity) {
   const raw = process.env[name];
   if (raw === undefined || raw === "") return fallback;
   const value = Number(raw);
-  if (!Number.isFinite(value) || value <= 0) {
+  if (!Number.isFinite(value) || value <= 0 || value > max) {
     console.error(`[graylog-mcp] Ignoring invalid ${name}="${raw}"; using ${fallback}.`);
     return fallback;
   }
   return value;
 }
 
-const REQUEST_TIMEOUT_SECONDS = positiveNumberFromEnv("GRAYLOG_REQUEST_TIMEOUT_SECONDS", 60);
+const REQUEST_TIMEOUT_SECONDS = positiveNumberFromEnv(
+  "GRAYLOG_REQUEST_TIMEOUT_SECONDS",
+  60,
+  4294967,
+);
 const REQUEST_TIMEOUT_MS = REQUEST_TIMEOUT_SECONDS * 1000;
 // Claude Code rejects tool output past roughly 50k characters.
 const MAX_OUTPUT_CHARS = positiveNumberFromEnv("GRAYLOG_MAX_OUTPUT_CHARS", 40000);

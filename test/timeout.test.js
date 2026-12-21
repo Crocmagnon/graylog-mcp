@@ -14,12 +14,14 @@ test("GRAYLOG_REQUEST_TIMEOUT_SECONDS bounds a slow request", async () => {
   }
 });
 
-test("an invalid timeout falls back to the default", async () => {
-  const h = await startHarness({ GRAYLOG_REQUEST_TIMEOUT_SECONDS: "abc" });
-  try {
-    const search = await h.call("search", { query: "slow:test", streams: "s1" });
-    assert.equal(search.returned, 0, "default timeout is long enough for the 2s mock delay");
-  } finally {
-    await h.close();
-  }
-});
+for (const value of ["abc", "99999999"]) {
+  test(`an invalid timeout (${value}) falls back to the default`, async () => {
+    const h = await startHarness({ GRAYLOG_REQUEST_TIMEOUT_SECONDS: value });
+    try {
+      const search = await h.call("search", { query: "slow:test", streams: "s1" });
+      assert.equal(search.returned, 0, "default timeout is long enough for the 2s mock delay");
+    } finally {
+      await h.close();
+    }
+  });
+}
