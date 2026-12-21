@@ -365,7 +365,7 @@ function startMockGraylog() {
         const messages = Array.from({ length: 10 }, (_, i) => ({
           index: "idx_huge",
           message: {
-            _id: `m-huge-${i}-${"i".repeat(40)}`,
+            _id: `m-huge-${i}-${"i".repeat(200)}`,
             timestamp: `2026-07-11T10:0${9 - i}:00.000Z`,
             message: "y".repeat(1000),
           },
