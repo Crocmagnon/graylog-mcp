@@ -361,6 +361,9 @@ function startMockGraylog() {
         }
         return json({ messages: [], total_results: 0 });
       }
+      if (query === "slow:test") {
+        return setTimeout(() => json({ messages: [], total_results: 0 }), 2000);
+      }
       if (query === EMPTY_QUERY) {
         return json({ messages: [], total_results: 0 });
       }

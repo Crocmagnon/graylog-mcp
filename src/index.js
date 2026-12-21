@@ -76,7 +76,28 @@ for (const inst of INSTANCES) {
 const DEFAULT_INSTANCE = INSTANCES[0] ?? null;
 const ACTIVE_LABELS = INSTANCES.map((i) => i.label);
 const DEFAULT_STREAM_ID = "000000000000000000000001";
-const REQUEST_TIMEOUT_MS = 30000;
+
+// Positive number from an env var; anything else warns on stderr and falls back.
+function positiveNumberFromEnv(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) {
+    console.error(`[graylog-mcp] Ignoring invalid ${name}="${raw}"; using ${fallback}.`);
+    return fallback;
+  }
+  return value;
+}
+
+const REQUEST_TIMEOUT_SECONDS = positiveNumberFromEnv("GRAYLOG_REQUEST_TIMEOUT_SECONDS", 60);
+const REQUEST_TIMEOUT_MS = REQUEST_TIMEOUT_SECONDS * 1000;
+
+function timeoutError(instance) {
+  return new Error(
+    `Request to ${instance.label} timed out after ${REQUEST_TIMEOUT_SECONDS}s. ` +
+      "Narrow the time range or filter on fields rather than free text.",
+  );
+}
 
 // Server "user manual" — cross-tool workflow, constraints, and Graylog quirks.
 // Kept here (not duplicated into every tool description) per MCP guidance so it
@@ -198,7 +219,7 @@ async function graylogGet(instance, path, params = {}) {
     });
   } catch (cause) {
     if (cause?.name === "TimeoutError") {
-      throw new Error(`Request to ${instance.label} timed out after ${REQUEST_TIMEOUT_MS / 1000}s`);
+      throw timeoutError(instance);
     }
     throw cause;
   }
@@ -239,7 +260,7 @@ async function graylogPost(instance, path, body) {
     });
   } catch (cause) {
     if (cause?.name === "TimeoutError") {
-      throw new Error(`Request to ${instance.label} timed out after ${REQUEST_TIMEOUT_MS / 1000}s`);
+      throw timeoutError(instance);
     }
     throw cause;
   }

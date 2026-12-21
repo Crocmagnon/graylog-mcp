@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `GRAYLOG_AUTH_INSTANCE_N=bearer` sends the instance's token as an OAuth bearer token.
+- `GRAYLOG_REQUEST_TIMEOUT_SECONDS` sets the per-request timeout; the default is now 60 s instead of a fixed 30 s.
 
 ### Fixed
 
