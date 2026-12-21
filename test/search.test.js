@@ -112,3 +112,40 @@ test("search with from/to uses the absolute endpoint", async () => {
   );
   assert.equal(absolute.messages[0]._index, "idx_abs");
 });
+
+test("search caps its output, dropping the oldest messages with a notice", async () => {
+  const hc = await startHarness({ GRAYLOG_MAX_OUTPUT_CHARS: "5000" });
+  try {
+    const raw = await hc.callRaw("search", { query: "huge:test", streams: "s1" });
+    const text = raw.content[0].text;
+    assert.ok(text.length <= 5000, `output is ${text.length} chars`);
+    const search = JSON.parse(text);
+    assert.ok(search.returned > 0 && search.returned < 10);
+    assert.equal(search.messages.length, search.returned);
+    assert.equal(search.messages[0]._id, "m-huge-0", "newest messages are kept");
+    assert.match(search.output_truncated, /returned \d+ of 10 messages/);
+    assert.match(search.output_truncated, /searchCountLimit/);
+  } finally {
+    await hc.close();
+  }
+});
+
+test("search truncates a single message that exceeds the cap on its own", async () => {
+  const hc = await startHarness({ GRAYLOG_MAX_OUTPUT_CHARS: "900" });
+  try {
+    const raw = await hc.callRaw("search", { query: "huge:test", streams: "s1", verbose: true });
+    const text = raw.content[0].text;
+    assert.ok(text.length <= 900, `output is ${text.length} chars`);
+    const search = JSON.parse(text);
+    assert.equal(search.returned, 1);
+    assert.match(search.messages[0].message, /truncated \d+ chars/);
+    assert.match(search.output_truncated, /long values were truncated/);
+  } finally {
+    await hc.close();
+  }
+});
+
+test("search under the cap is unchanged", async () => {
+  const search = await h.call("search", { query: "*", streams: "s1,s2" });
+  assert.equal(search.output_truncated, undefined);
+});

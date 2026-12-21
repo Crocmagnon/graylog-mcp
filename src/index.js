@@ -91,6 +91,8 @@ function positiveNumberFromEnv(name, fallback) {
 
 const REQUEST_TIMEOUT_SECONDS = positiveNumberFromEnv("GRAYLOG_REQUEST_TIMEOUT_SECONDS", 60);
 const REQUEST_TIMEOUT_MS = REQUEST_TIMEOUT_SECONDS * 1000;
+// Claude Code rejects tool output past roughly 50k characters.
+const MAX_OUTPUT_CHARS = positiveNumberFromEnv("GRAYLOG_MAX_OUTPUT_CHARS", 40000);
 
 function timeoutError(instance) {
   return new Error(
@@ -364,6 +366,61 @@ function textResult(text) {
 
 function jsonResult(obj) {
   return textResult(JSON.stringify(obj, null, 2));
+}
+
+function truncateStrings(value, limit) {
+  if (typeof value === "string") {
+    return value.length > limit
+      ? `${value.slice(0, limit)}…[truncated ${value.length - limit} chars]`
+      : value;
+  }
+  if (Array.isArray(value)) return value.map((v) => truncateStrings(v, limit));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, truncateStrings(v, limit)]),
+    );
+  }
+  return value;
+}
+
+// Serialize a search result within MAX_OUTPUT_CHARS by dropping messages from the
+// end (the oldest, as results are newest-first), so the JSON stays valid.
+function cappedSearchResult(result) {
+  const render = (r) => JSON.stringify(r, null, 2);
+  if (render(result).length <= MAX_OUTPUT_CHARS) return textResult(render(result));
+
+  const all = result.messages;
+  const advice =
+    "lower searchCountLimit, narrow the time range, use `fields` to keep only what you need, " +
+    "or drop `verbose`";
+  const withKept = (kept, shrunk) => ({
+    ...result,
+    returned: kept.length,
+    output_truncated:
+      `Output capped at ${MAX_OUTPUT_CHARS} characters (GRAYLOG_MAX_OUTPUT_CHARS): returned ` +
+      `${kept.length} of ${all.length} messages, ${all.length - kept.length} omitted` +
+      (shrunk ? "; the remaining message's long values were truncated" : "") +
+      `. To get less output: ${advice}.`,
+    messages: kept,
+  });
+  const fits = (r) => render(r).length <= MAX_OUTPUT_CHARS;
+
+  // Largest prefix that fits (binary search: a 11M-character result must not be re-serialized per message).
+  let lo = 0;
+  let hi = all.length - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fits(withKept(all.slice(0, mid)))) lo = mid;
+    else hi = mid - 1;
+  }
+  if (lo > 0 || all.length === 0) return textResult(render(withKept(all.slice(0, lo))));
+
+  // Not even one message fits: keep the newest one with its long values cut down.
+  for (let limit = Math.floor(MAX_OUTPUT_CHARS / 8); limit >= 20; limit = Math.floor(limit / 2)) {
+    const r = withKept([truncateStrings(all[0], limit)], true);
+    if (fits(r)) return textResult(render(r));
+  }
+  return textResult(render(withKept([])));
 }
 
 function errorResult(instance, action, error) {
@@ -1128,7 +1185,7 @@ async function searchMessages(request) {
         streams.length,
       );
     }
-    return jsonResult(result);
+    return cappedSearchResult(result);
   } catch (error) {
     return errorResult(instance, "searching messages", error);
   }
@@ -1222,7 +1279,7 @@ async function searchAllStreams(instance, args, streams) {
         streams.length,
       );
     }
-    return jsonResult(result);
+    return cappedSearchResult(result);
   } catch (error) {
     return errorResult(instance, "searching messages", error);
   }

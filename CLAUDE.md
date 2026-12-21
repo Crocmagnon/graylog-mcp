@@ -38,8 +38,9 @@ Instances are configured via numbered env vars: `GRAYLOG_BASE_URL_INSTANCE_N`,
 falls back to the legacy `BASE_URL` / `API_TOKEN`. Only instances with both URL and token
 are active; the first is the default.
 
-Global optional env vars: `GRAYLOG_REQUEST_TIMEOUT_SECONDS` (per-request timeout, default 60).
-Positive numbers only; an invalid value warns on stderr and uses the default
+Global optional env vars: `GRAYLOG_REQUEST_TIMEOUT_SECONDS` (per-request timeout, default 60)
+and `GRAYLOG_MAX_OUTPUT_CHARS` (cap on `search` output, default 40000, applied by
+`cappedSearchResult`; Claude Code rejects tool output past ~50k). Positive numbers only; an invalid value warns on stderr and uses the default
 (`positiveNumberFromEnv`).
 
 ## Tools (all in `src/index.js`)

@@ -361,6 +361,17 @@ function startMockGraylog() {
         }
         return json({ messages: [], total_results: 0 });
       }
+      if (query === "huge:test") {
+        const messages = Array.from({ length: 10 }, (_, i) => ({
+          index: "idx_huge",
+          message: {
+            _id: `m-huge-${i}`,
+            timestamp: `2026-07-11T10:0${9 - i}:00.000Z`,
+            message: "y".repeat(1000),
+          },
+        }));
+        return json({ messages, total_results: 10 });
+      }
       if (query === "slow:test") {
         return setTimeout(() => json({ messages: [], total_results: 0 }), 2000);
       }

@@ -33,6 +33,7 @@ Configure one or more Graylog instances using numbered env vars:
 | `GRAYLOG_LABEL_INSTANCE_N` | no | Human-readable label (default: `instance_N`) |
 | `GRAYLOG_AUTH_INSTANCE_N` | no | `basic` (default) sends the token as a Graylog API token; `bearer` sends it as `Authorization: Bearer <token>`, for Graylog behind an OAuth proxy |
 | `GRAYLOG_REQUEST_TIMEOUT_SECONDS` | no | Per-request timeout in seconds, a positive number (default: `60`) |
+| `GRAYLOG_MAX_OUTPUT_CHARS` | no | Cap on the characters `search` returns, a positive number (default: `40000`); extra messages are dropped, with a notice |
 
 Replace `N` with `1`, `2`, `3`, … to register as many instances as needed. Only instances with both `BASE_URL` and `API_TOKEN` set will be active.
 
