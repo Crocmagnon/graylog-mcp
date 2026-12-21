@@ -397,8 +397,9 @@ function cappedSearchResult(result) {
   const advice =
     "lower searchCountLimit, narrow the time range, use `fields` to keep only what you need, " +
     "or drop `verbose`";
+  const { note: _staleNote, ...rest } = result;
   const withKept = (kept, shrunk) => ({
-    ...result,
+    ...rest,
     returned: kept.length,
     output_truncated:
       `Output capped at ${MAX_OUTPUT_CHARS} characters (GRAYLOG_MAX_OUTPUT_CHARS): returned ` +

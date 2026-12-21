@@ -122,7 +122,9 @@ test("search caps its output, dropping the oldest messages with a notice", async
     const search = JSON.parse(text);
     assert.ok(search.returned > 0 && search.returned < 10);
     assert.equal(search.messages.length, search.returned);
-    assert.equal(search.messages[0]._id, "m-huge-0", "newest messages are kept");
+    assert.ok(search.messages[0]._id.startsWith("m-huge-0-"), "newest messages are kept");
+    assert.equal(search.total_matched, 25, "total_matched stays visible");
+    assert.equal(search.note, undefined, "the stale 'Showing the newest N' note is dropped");
     assert.match(search.output_truncated, /returned \d+ of 10 messages/);
     assert.match(search.output_truncated, /searchCountLimit/);
   } finally {
